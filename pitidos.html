@@ -171,6 +171,9 @@
         <p class="etq" style="grid-column:1 / -1;margin:0">En iPhone, para una voz más clara: Ajustes > Accesibilidad > Contenido hablado > Voces > Español, y descarga una versión Mejorada o Premium.</p>
         <label for="sens">Sensibilidad del micrófono (sube si no detecta el clic)</label><span id="sensV"></span>
         <input type="range" id="sens" min="1" max="99" value="70">
+        <label for="soloClic">Detectar solo el clic del disparo (ignora desenfunde, roces y ruidos largos)</label><input type="checkbox" id="soloClic" checked>
+        <label for="tolClic">Duración máxima del clic: más baja = más estricto con roces</label><span id="tolClicV">30 ms</span>
+        <input type="range" id="tolClic" min="12" max="80" value="30">
         <label for="dMin">Espera mínima tras "Preparado" (s)</label><input type="number" id="dMin" value="1" min="0.5" max="30" step="0.5">
         <label for="dMax">Espera máxima tras "Preparado" (s)</label><input type="number" id="dMax" value="6" min="1" max="60" step="0.5">
         <label for="par">Tiempo par (s, 0 = sin par)</label><input type="number" id="par" value="0" min="0" max="60" step="0.1">
@@ -343,6 +346,62 @@
   }
 
   // ---------- Micrófono y detección ----------
+  // ---------- Detector del clic de disparo en seco ----------
+  // El clic es un golpe seco y agudo que se apaga en pocos milisegundos. El desenfunde, los roces de cuero o tela
+  // y la voz son más graves y/o duran mucho más. Se filtran los graves y se descarta todo lo que suene prolongado.
+  var clicQ = [], contClic = 0, contRuido = 0, ruidoT = 0, ruidoVisto = 0, detectorOK = false;
+  function crearDetectorClic(src) {
+    if (!ctx.createScriptProcessor) return;
+    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200; hp.Q.value = 0.8;
+    var proc = ctx.createScriptProcessor(512, 1, 1);
+    var mudo2 = ctx.createGain(); mudo2.gain.value = 0;
+    var S = 64, dt = S / ctx.sampleRate * 1000;
+    var est = 0, fl = 0, prev = 0, n = 0, pk = 0, larga = 0, quieto = 0, bloqueo = 0, tIni = 0, primero = true;
+    proc.onaudioprocess = function (e) {
+      var x = e.inputBuffer.getChannelData(0), N = x.length, tFin = performance.now();
+      var tol = parseInt($('tolClic').value, 10) || 30;
+      var thr = umbral() * 0.35;
+      for (var o = 0; o + S <= N; o += S) {
+        var s2 = 0;
+        for (var i = o; i < o + S; i++) s2 += x[i] * x[i];
+        var r = Math.sqrt(s2 / S);
+        if (primero) { fl = r; primero = false; }
+        var tSub = tFin - (N - o) / ctx.sampleRate * 1000;
+        if (bloqueo > 0) bloqueo -= dt;
+        if (est === 0) {
+          if (r < fl * 4 + 1e-5) fl = fl * 0.998 + r * 0.002;            // ruido de fondo
+          if (bloqueo <= 0 && r > thr && r > fl * 8 && prev < r * 0.4) { est = 1; n = 0; pk = r; larga = 0; tIni = tSub; }
+        } else if (est === 1) {
+          n++;
+          if (n <= 4) { if (r > pk) pk = r; }
+          else if (r > pk * 0.25 && r > thr) larga++;
+          if (larga * dt > tol) {                                         // energía prolongada: roce, desenfunde, voz
+            contRuido++; ruidoT = performance.now(); est = 2; quieto = 0; bloqueo = 150;
+          } else if (n * dt >= tol + 25) {                                // se apagó rápido: clic seco
+            contClic++; clicQ.push({ t: tIni }); if (clicQ.length > 20) clicQ.shift(); est = 0; bloqueo = 120;
+          }
+        } else {                                                          // esperando a que vuelva la calma
+          if (r < Math.max(thr * 0.8, fl * 3)) quieto++; else quieto = 0;
+          if (quieto * dt >= 40) est = 0;
+        }
+        prev = r;
+      }
+    };
+    src.connect(hp); hp.connect(proc); proc.connect(mudo2); mudo2.connect(ctx.destination);
+    detectorOK = true;
+  }
+  $('tolClic').addEventListener('input', function () { $('tolClicV').textContent = this.value + ' ms'; });
+  function usaDetector() { return detectorOK && $('soloClic').checked; }
+  // Devuelve la hora del disparo detectado (o 0). Con el filtro desactivado, vale cualquier sonido fuerte.
+  function sonidoDisparo(ahora, minT, pico) {
+    if (!usaDetector()) return (ahora > minT && pico > umbral()) ? ahora : 0;
+    while (clicQ.length) { var c = clicQ.shift(); if (c.t > minT) return c.t; }
+    return 0;
+  }
+  // Voz fuerte y sostenida (¡Ya!, ¡Stop!): dura más de ~0,1 s, a diferencia de un clic o un golpe seco
+  var vozFrames = 0;
+  function vozSostenida(pico) { vozFrames = pico > umbral() ? vozFrames + 1 : 0; return vozFrames >= 7; }
+
   async function iniciarMic() {
     if (micOK || lockMic) return;
     lockMic = true;
@@ -360,9 +419,10 @@
       var mudo = ctx.createGain(); mudo.gain.value = 0;
       src.connect(analyser); analyser.connect(mudo); mudo.connect(ctx.destination);
       buf = new Uint8Array(analyser.fftSize);
+      try { crearDetectorClic(src); } catch (e2) { detectorOK = false; }
       micOK = true;
       pista = stream.getAudioTracks()[0];
-      msg.textContent = 'Micrófono activo. Haz un clic o una palmada: la barra debe subir y pasar la línea roja.';
+      msg.textContent = 'Micrófono activo. Haz el clic de tu disparador: debe avisar «¡Clic detectado!». Los roces largos y el desenfunde se ignoran.';
       bucle();
     } catch (e) {
       var n = e && e.name;
@@ -383,9 +443,14 @@
     if (ahora - ultimoDiag > 400) {
       ultimoDiag = ahora;
       if (ctx.state !== 'running') ctx.resume();
-      $('diag').textContent = 'Audio: ' + ctx.state + ' · pista: ' + (pista ? pista.readyState + (pista.muted ? ' (silenciada)' : '') : '—') + ' · nivel: ' + pico.toFixed(3) + ' · umbral: ' + umbral().toFixed(3);
+      $('diag').textContent = 'Audio: ' + ctx.state + ' · pista: ' + (pista ? pista.readyState + (pista.muted ? ' (silenciada)' : '') : '—') + ' · nivel: ' + pico.toFixed(3) + ' · umbral: ' + umbral().toFixed(3) + ' · clics: ' + contClic + ' · ruidos ignorados: ' + contRuido;
     }
-    if (fase === 'idle' && pico > umbral() && ahora - ultimoFlash > 250) { ultimoFlash = ahora; flash(); }
+    if (fase === 'idle') {
+      if (usaDetector()) {
+        if (clicQ.length) { clicQ.length = 0; ultimoFlash = ahora; flash('¡Clic detectado!'); }
+        else if (ruidoT > ruidoVisto) { ruidoVisto = ruidoT; flash('Ruido ignorado: no es un clic', true); }
+      } else if (pico > umbral() && ahora - ultimoFlash > 250) { ultimoFlash = ahora; flash(); }
+    }
     if (fase === 'tqCuenta' && tqInicio) {
       // Nivel de nuestro propio sonido (sirena, latido, ruido...), con memoria de ~0,25 s por el retardo altavoz-micro
       anS.getByteTimeDomainData(bufS);
@@ -408,28 +473,32 @@
     }
     if (fase === 'totCorriendo') {
       crono.textContent = fmt(ahora - tS);
-      if ((ahora > ignoraHasta && ahora - ultimo > 150 && pico > umbral()) || ahora - tS > 60000) cerrarEtapa(ahora);
+      var vz = vozSostenida(pico), ts = sonidoDisparo(ahora, ignoraHasta, pico);
+      var corta = (totKind === 'cc' || totKind === 'int') ? (ts || (ahora > ignoraHasta && vz)) : (ts && ts - ultimo > 150);
+      if (corta || ahora - tS > 60000) cerrarEtapa(ts || ahora);
     }
     if (fase === 'ccCorriendo') {
       crono.textContent = fmt(ahora - tC);
-      if ((ahora > ignoraHasta && pico > umbral()) || ahora - tC > 60000) terminarCC();
+      var vz2 = vozSostenida(pico), ts2 = sonidoDisparo(ahora, ignoraHasta, pico);
+      if (ts2 || (ahora > ignoraHasta && vz2) || ahora - tC > 60000) terminarCC(ts2);
     }
     if (fase === 'intCorriendo') {
       crono.textContent = fmt(ahora - tI);
-      if ((ahora > ignoraHasta && pico > umbral()) || ahora - tI > 60000) terminarInterrupcion();
+      var vz3 = vozSostenida(pico), ts4 = sonidoDisparo(ahora, ignoraHasta, pico);
+      if (ts4 || (ahora > ignoraHasta && vz3) || ahora - tI > 60000) terminarInterrupcion(ts4);
     }
     if (fase === 'corriendo') {
       crono.textContent = fmt(ahora - t0);
       if (par() && !parSonado && ahora - t0 >= par() * 1000) { parSonado = true; pitido(1000, 0.25); }
       if (ahora - t0 > num('tMax') * 1000) { terminar(); }
-      else if (ahora - t0 > VENTANA && ahora - ultimo > 150 && pico > umbral()) { disparo(ahora); }
+      else { var ts3 = sonidoDisparo(ahora, t0 + VENTANA, pico); if (ts3 && ts3 - ultimo > 150) disparo(ts3); }
     }
     requestAnimationFrame(bucle);
   }
   function par() { return num('par'); }
-  function flash() {
-    var m = $('nivel'); m.style.background = 'var(--hit)';
-    $('micEstado').textContent = '¡Sonido detectado!';
+  function flash(txt, ignorado) {
+    var m = $('nivel'); m.style.background = ignorado ? 'var(--amb)' : 'var(--hit)';
+    $('micEstado').textContent = txt || '¡Sonido detectado!';
     setTimeout(function () { m.style.background = ''; }, 200);
   }
 
@@ -995,10 +1064,10 @@
     if (d > 60000) { terminarCC(); return; }
     requestAnimationFrame(bucleCCSinMic);
   }
-  function terminarCC() {
+  function terminarCC(ts) {
     if (fase !== 'ccCorriendo') return;
     destello();
-    ccTiempo = performance.now() - tC;
+    ccTiempo = (ts || performance.now()) - tC;
     setFase('idle'); document.body.className = '';
     crono.textContent = fmt(ccTiempo);
     estado.textContent = 'Cambio de cargador: ' + fmt(ccTiempo) + ' s';
@@ -1032,10 +1101,10 @@
     if (d > 60000) { terminarInterrupcion(); return; }
     requestAnimationFrame(bucleIntSinMic);
   }
-  function terminarInterrupcion() {
+  function terminarInterrupcion(ts) {
     if (fase !== 'intCorriendo') return;
     destello();
-    interrTiempo = performance.now() - tI;
+    interrTiempo = (ts || performance.now()) - tI;
     setFase('idle'); document.body.className = '';
     crono.textContent = fmt(interrTiempo);
     estado.textContent = 'Interrupción resuelta: ' + fmt(interrTiempo) + ' s';
