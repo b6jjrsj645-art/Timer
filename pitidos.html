@@ -28,14 +28,31 @@
   .cab p { margin:.15em 0 0; font-size:.68rem; color:var(--mute); letter-spacing:.05em; text-transform:uppercase; }
   .bandera { flex:1 1 auto; min-width:4.5em; height:1.7em; margin-left:.9em; border-radius:.15em; box-shadow:0 1px 4px rgba(0,0,0,.6);
     background:linear-gradient(#c60b1e 0 25%, #ffc400 25% 75%, #c60b1e 75% 100%); }
-  .modos { display:grid; grid-template-columns:1fr 1fr; gap:.5em; width:min(94vw,760px); }
-  #mTot { grid-column:1 / -1; }
+  .modos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:.55em; width:min(94vw,760px); }
+  .vista { display:flex; flex-direction:column; align-items:center; gap:1.6vh; width:100%; }
+  body[data-vista="menu"] #vistaEntreno { display:none; }
+  body[data-vista="entreno"] #vistaMenu { display:none; }
+  .menu-titulo { margin:.2em 0 0; width:min(94vw,760px); font-size:1rem; letter-spacing:.14em; text-transform:uppercase; color:var(--mute); font-weight:700; }
+  .barra { width:min(94vw,760px); display:flex; align-items:center; gap:.8em; }
+  #volver { font:inherit; font-weight:700; font-size:.9rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink);
+    background:var(--panel); border:1px solid var(--line); border-radius:.4em; padding:.6em .9em; cursor:pointer; touch-action:manipulation; }
+  #volver:disabled { opacity:.4; cursor:default; }
+  #tituloModo { font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--amb); font-size:clamp(.85rem,3.6vw,1.1rem); }
+  .grupo { margin:.8em 0 .3em; font-size:.78rem; color:var(--mute); text-transform:uppercase; letter-spacing:.08em; }
+  .chips { display:flex; flex-wrap:wrap; gap:.4em; }
+  .chip { font:inherit; font-weight:700; cursor:pointer; padding:.5em .95em; border-radius:2em; color:var(--ink);
+    background:#060b16; border:1px solid var(--line); touch-action:manipulation; }
+  .chip[aria-pressed="true"] { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #aleOtros { width:100%; font:inherit; padding:.55em; margin-top:.3em; color:var(--ink); background:#060b16;
+    border:1px solid var(--line); border-radius:.3em; resize:vertical; min-height:4.2em; }
   .modos button, .opciones button { font:inherit; font-weight:700; cursor:pointer; touch-action:manipulation;
     color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:.4em;
     padding:.7em .4em; font-size:clamp(.82rem,3.4vw,1.05rem); }
-  .modos button[aria-pressed="true"], .opciones button[aria-pressed="true"] { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .opciones button[aria-pressed="true"] { background:var(--acc); border-color:var(--acc); color:#fff; }
   .modos button:disabled { opacity:.4; cursor:default; }
-  .modos button { text-transform:uppercase; letter-spacing:.04em; font-size:clamp(.72rem,3.05vw,.98rem); }
+  .modos button { text-align:left; font-size:1.05rem; padding:.85em 1em; }
+  .modos button b { text-transform:uppercase; letter-spacing:.05em; }
+  .modos button small { display:block; margin-top:.3em; font-weight:400; color:var(--mute); font-size:.8rem; letter-spacing:0; }
   .opciones { display:flex; gap:.4em; }
   .opciones button { flex:1; padding:.4em .8em; font-size:1.05rem; }
   #estado { font-size:clamp(1.4rem,5.6vw,2.6rem); font-weight:700; text-align:center; min-height:1.2em; padding:0 1rem; }
@@ -47,6 +64,12 @@
   .objetivo[hidden] { display:none; }
   .objetivo svg { width:clamp(80px,26vw,150px); height:auto; flex:none; }
   .zona { font-size:clamp(2rem,9vw,4rem); font-weight:800; letter-spacing:.07em; color:var(--amb); }
+  .objetivo { flex-wrap:wrap; }
+  .obj2 { display:flex; align-items:center; justify-content:center; gap:.6rem; flex:1 1 40%; }
+  .obj2 svg { width:clamp(56px,17vw,100px); }
+  .obj2 .zona { font-size:clamp(1.3rem,6vw,2.4rem); }
+  .ord { font-weight:800; color:var(--amb); font-size:clamp(1.4rem,6vw,2.2rem); }
+  #mTot { grid-column:1 / -1; }
   #inicio { font:inherit; font-size:clamp(2rem,8vw,4.2rem); font-weight:800; letter-spacing:.06em; text-transform:uppercase;
     width:min(94vw,760px); padding:.45em 1em; border:0; border-radius:.3em; background:var(--acc); color:#fff;
     cursor:pointer; touch-action:manipulation; }
@@ -79,28 +102,47 @@
   body:not([data-modo="total"]) .solototal { display:none; }
   body:not([data-modo="tq"]):not([data-modo="total"]) .solotqdur { display:none; }
   body:not([data-modo="obj"]):not([data-modo="total"]) .soloobj { display:none; }
+  body:not([data-modo="ale"]):not([data-modo="dos"]) .soloale { display:none; }
   #flash { position:fixed; inset:0; background:#2fd36b; opacity:0; pointer-events:none; z-index:50; transition:opacity .3s ease-out; }
   #flash.on { opacity:.5; transition:none; }
   .linkbtn { font:inherit; background:none; border:0; color:var(--amb); cursor:pointer; text-decoration:underline; padding:0; }
   .firma { text-align:center; margin:2vh 0 0; font-weight:600; color:var(--mute); letter-spacing:.08em; font-size:.85rem; text-transform:uppercase; }
 </style>
 </head>
-<body data-modo="normal">
+<body data-modo="normal" data-vista="menu">
   <div id="flash"></div>
   <header class="cab"><div class="ins"><svg viewBox="0 0 100 100" aria-label="Culote de vaina"><defs><radialGradient id="latonG" cx="38%" cy="34%" r="75%"><stop offset="0" stop-color="#f3d36b"/><stop offset="1" stop-color="#a87a1c"/></radialGradient><radialGradient id="cebG" cx="38%" cy="34%" r="75%"><stop offset="0" stop-color="#e9edf2"/><stop offset="1" stop-color="#8d949c"/></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#latonG)" stroke="#6f4f0e" stroke-width="2"/><circle cx="50" cy="50" r="39" fill="none" stroke="#6f4f0e" stroke-width="3"/><circle cx="50" cy="50" r="36" fill="url(#latonG)"/><circle cx="50" cy="50" r="18" fill="url(#cebG)" stroke="#5d636b" stroke-width="2"/><circle cx="50" cy="50" r="6" fill="#6d737b"/></svg></div><div><h1>Timer táctico</h1><p>Tiro en seco · entrenamiento policial</p></div><div class="bandera" role="img" aria-label="Bandera de España"></div></header>
+  <div id="vistaMenu" class="vista">
+  <h2 class="menu-titulo">Elige tu entrenamiento</h2>
   <div class="modos">
-    <button id="mNormal" aria-pressed="true">Timer</button>
-    <button id="mUni" aria-pressed="false">Único tiro</button>
-    <button id="mObj" aria-pressed="false">Objetivo (una sola indicación al azar)</button>
-    <button id="mTq" aria-pressed="false">Entrenamiento + TQ</button>
-    <button id="mInt" aria-pressed="false">Entrenamiento + Interrupción</button>
-    <button id="mCc" aria-pressed="false">Entrenamiento + Cambio de cargador</button>
-    <button id="mTot" aria-pressed="false">Entrenamiento total (aleatorio)</button>
+    <button id="mNormal" aria-pressed="true"><b>Timer</b><small>Cronómetro libre: registra todos los disparos y los splits.</small></button>
+    <button id="mUni" aria-pressed="false"><b>Único tiro</b><small>Un solo disparo: el crono se para en el primer clic.</small></button>
+    <button id="mObj" aria-pressed="false"><b>Objetivo</b><small>Una indicación al azar: zona, número, forma o color.</small></button>
+    <button id="mAle" aria-pressed="false"><b>Aleatorio personalizado</b><small>Tú eliges y escribes los objetivos del sorteo.</small></button>
+    <button id="mDos" aria-pressed="false"><b>Dos disparos</b><small>Dos objetivos al azar, un disparo para cada uno.</small></button>
+    <button id="mTq" aria-pressed="false"><b>Entrenamiento + TQ</b><small>Disparo, aviso de herido, extremidad y cuenta atrás del torniquete.</small></button>
+    <button id="mInt" aria-pressed="false"><b>Entrenamiento + Interrupción</b><small>Aviso de interrupción: crono hasta tu «¡Ya!».</small></button>
+    <button id="mCc" aria-pressed="false"><b>Entrenamiento + Cambio de cargador</b><small>Aviso de recarga: crono hasta el siguiente disparo.</small></button>
+    <button id="mTot" aria-pressed="false"><b>Entrenamiento total</b><small>Escenarios tácticos encadenados de 2 a 3 órdenes.</small></button>
   </div>
+  </div>
+  <div id="vistaEntreno" class="vista">
+  <div class="barra"><button id="volver">← Menú</button><div id="tituloModo"></div></div>
   <div id="estado">Pulsa Inicio</div>
   <div id="crono" aria-live="off">0.00</div>
   <div class="objetivo" id="objetivo" hidden></div>
   <button id="inicio">Inicio</button>
+
+  <div class="panel soloale" id="alePanel">
+    <details open>
+      <summary>Objetivos del sorteo</summary>
+      <div id="aleGrupos"></div>
+      <div class="grupo">Escribe tus objetivos (separados por comas o guiones)</div>
+      <textarea id="aleOtros" rows="3" placeholder="Ej.: 1, 2, alfa, bravo, rojo - triángulo - Norte, Sur" autocomplete="off" spellcheck="false"></textarea>
+      <p class="etq"><button class="linkbtn" id="aleTodo">Marcar todo</button> · <button class="linkbtn" id="aleNada">Quitar todo</button></p>
+      <p class="etq">En «Aleatorio personalizado» se sortea un objetivo; en «Dos disparos», dos distintos, uno para cada tiro. Se dicen por voz y se muestran justo antes del pitido. Los colores, formas, números y zonas escritos a mano se reconocen y se dibujan; el resto sale como texto.</p>
+    </details>
+  </div>
 
   <div class="panel">
     <div class="medidor" aria-label="Nivel del micrófono"><i id="nivel"></i><b id="umbral"></b></div>
@@ -122,6 +164,11 @@
     <details>
       <summary>Ajustes</summary>
       <div class="cfg">
+        <label for="vozSel">Voz de las indicaciones</label><select id="vozSel"><option value="">Automática (la más clara)</option></select>
+        <label for="vozVel">Velocidad de la voz (más lenta = más clara)</label><span id="vozVelV">95%</span>
+        <input type="range" id="vozVel" min="70" max="130" value="95">
+        <span>Probar la voz</span><button class="linkbtn" id="vozProbar">Escuchar</button>
+        <p class="etq" style="grid-column:1 / -1;margin:0">En iPhone, para una voz más clara: Ajustes > Accesibilidad > Contenido hablado > Voces > Español, y descarga una versión Mejorada o Premium.</p>
         <label for="sens">Sensibilidad del micrófono (sube si no detecta el clic)</label><span id="sensV"></span>
         <input type="range" id="sens" min="1" max="99" value="70">
         <label for="dMin">Espera mínima tras "Preparado" (s)</label><input type="number" id="dMin" value="1" min="0.5" max="30" step="0.5">
@@ -167,6 +214,7 @@
     </details>
   </div>
 
+  </div>
   <p class="firma">Creado por Guillermo Camacho</p>
 
 <script>
@@ -227,10 +275,56 @@
     kg.gain.value = 0.0001; k.frequency.value = 20;
     k.connect(kg); kg.connect(salida); k.start();
   }
+  var pendienteVoz = '';
+  function llenarVoces(es) {
+    var sel = $('vozSel'), actual = sel.value || pendienteVoz;
+    sel.innerHTML = '<option value="">Automática (la más clara)</option>' + es.map(function (v) {
+      return '<option value="' + esc(v.voiceURI) + '">' + esc(v.name) + ' (' + esc(v.lang) + ')</option>';
+    }).join('');
+    sel.value = actual;
+    if (sel.selectedIndex < 0) sel.value = '';
+  }
+  // Elige la voz española de mejor calidad (Premium / Mejorada / Siri / Google primero) o la que hayas elegido
   function elegirVoz() {
     var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-    vozES = vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || null;
+    var es = vs.filter(function (v) { return /^es([-_]|$)/i.test(v.lang); });
+    function pts(v) {
+      var n = (v.name + ' ' + v.voiceURI).toLowerCase(), p = 0;
+      if (/^es[-_]es/i.test(v.lang)) p += 5;
+      if (/premium|enhanced|mejorad|siri|neural|natural/.test(n)) p += 8;
+      if (/mónica|monica|jorge|paulina|marisol|google/.test(n)) p += 3;
+      if (v.localService) p += 1;
+      return p;
+    }
+    es.sort(function (a, b) { return pts(b) - pts(a); });
+    llenarVoces(es);
+    var sel = $('vozSel').value;
+    vozES = (sel && es.filter(function (v) { return v.voiceURI === sel; })[0]) || es[0] || null;
   }
+  // Voz común para todas las indicaciones: voz elegida, velocidad ajustable y volumen máximo
+  function nuevaVoz(txt, factor) {
+    var base = (parseInt($('vozVel').value, 10) || 95) / 100;
+    var u = new SpeechSynthesisUtterance(txt);
+    u.lang = (vozES && vozES.lang) || 'es-ES'; u.volume = 1; u.pitch = 1;
+    u.rate = Math.max(0.5, Math.min(1.5, base * (factor || 1)));
+    if (vozES) u.voice = vozES;
+    return u;
+  }
+  function vozGuardar() {
+    try { localStorage.setItem('tiroSecoVoz', JSON.stringify({ uri: $('vozSel').value, vel: $('vozVel').value })); } catch (e) {}
+  }
+  (function () {
+    try {
+      var s = JSON.parse(localStorage.getItem('tiroSecoVoz') || 'null');
+      if (s) { $('vozVel').value = s.vel || 95; pendienteVoz = s.uri || ''; }
+    } catch (e) {}
+    $('vozVelV').textContent = $('vozVel').value + '%';
+  })();
+  $('vozVel').addEventListener('input', function () { $('vozVelV').textContent = $('vozVel').value + '%'; vozGuardar(); });
+  $('vozSel').addEventListener('change', function () { pendienteVoz = $('vozSel').value; elegirVoz(); vozGuardar(); });
+  $('vozProbar').addEventListener('click', function () {
+    try { speechSynthesis.cancel(); speechSynthesis.speak(nuevaVoz('Tres. Rojo. Cambio de cargador.', 1)); } catch (e) {}
+  });
   if (window.speechSynthesis) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
   function desbloquearVoz() {
     if (!window.speechSynthesis) return;
@@ -241,8 +335,7 @@
     function cb() { if (!hecho && alEmpezar) { hecho = true; alEmpezar(); } }
     try {
       if (speechSynthesis.paused) speechSynthesis.resume();
-      var u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'es-ES'; u.volume = 1; u.rate = fuerte ? 1.05 : 0.9; if (vozES) u.voice = vozES;
+      var u = nuevaVoz(txt, fuerte ? 1.1 : 1);
       u.onstart = function () { ok = true; cb(); };
       speechSynthesis.speak(u);
     } catch (e) {}
@@ -354,7 +447,7 @@
     fase = f;
     boton.className = f === 'idle' ? '' : 'activo';
     boton.textContent = f === 'idle' ? 'Inicio' : ((f === 'corriendo' || f === 'intCorriendo' || f === 'ccCorriendo' || f === 'totCorriendo' || f === 'tqCuenta') ? 'Parar' : 'Cancelar');
-    $('mNormal').disabled = $('mTq').disabled = $('mInt').disabled = $('mCc').disabled = $('mTot').disabled = $('mUni').disabled = $('mObj').disabled = f !== 'idle';
+    $('mNormal').disabled = $('mTq').disabled = $('mInt').disabled = $('mCc').disabled = $('mTot').disabled = $('mUni').disabled = $('mObj').disabled = $('mAle').disabled = $('mDos').disabled = $('volver').disabled = f !== 'idle';
   }
   function disparo(ahora) {
     ultimo = ahora; shots.push(ahora - t0); destello();
@@ -362,7 +455,7 @@
     estado.textContent = 'Disparo ' + n + ': ' + fmt(tt) + (n > 1 ? '  (+' + fmt(tt - shots[n - 2]) + ')' : '');
     mostrar(); // la tabla se actualiza con cada disparo
     if (modo === 'cc') return;
-    var lim = (modo === 'unico' || modo === 'obj') ? 1 : Math.round(num('nDisp'));
+    var lim = modo === 'dos' ? 2 : ((modo === 'unico' || modo === 'obj' || modo === 'ale') ? 1 : Math.round(num('nDisp')));
     if (lim > 0 && n >= lim) terminar();
   }
   function terminar() {
@@ -389,7 +482,7 @@
       r += '<span>Mejor split<br><b>' + fmt(Math.min.apply(null, rs)) + '</b></span><span>Media split<br><b>' + fmt(suma / rs.length) + '</b></span>';
     }
     if (interrTiempo !== null) r += '<span>Interrupción<br><b>' + fmt(interrTiempo) + '</b></span>';
-    if (modo === 'obj' && objTxt) r += '<span>Objetivo<br><b>' + objTxt + '</b></span>';
+    if ((modo === 'obj' || modo === 'ale' || modo === 'dos') && objTxt) r += '<span>' + (modo === 'dos' ? 'Objetivos' : 'Objetivo') + '<br><b>' + esc(objTxt) + '</b></span>';
     if (ccTiempo !== null) r += '<span>Cambio de cargador<br><b>' + fmt(ccTiempo) + '</b></span>';
     $('resumen').innerHTML = r; $('resultado').hidden = false;
   }
@@ -462,9 +555,7 @@
     try {
       var ss = speechSynthesis;
       if (ss.speaking) return;
-      var u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'es-ES'; u.volume = 1; u.rate = 1.15; u.pitch = 1.1;
-      if (vozES) u.voice = vozES;
+      var u = nuevaVoz(txt, 1.1);
       ss.speak(u);
     } catch (e) {}
   }
@@ -551,8 +642,7 @@
         if (ss.paused) ss.resume();
         if (ss.speaking || ss.pending) ss.cancel();
         if (intentos > 0) ignoraHasta = Math.max(ignoraHasta, performance.now() + 2000);
-        var u = new SpeechSynthesisUtterance(txt);
-        u.lang = 'es-ES'; u.volume = 1; u.rate = 1; if (vozES) u.voice = vozES;
+        var u = nuevaVoz(txt, 1);
         u.onstart = function () { empezo = true; };
         u.onend = function () { ignoraHasta = Math.max(ignoraHasta, performance.now() + 500); };
         ss.speak(u);
@@ -603,6 +693,7 @@
   var COLORES = [{ n: 'azul', c: '#2f7bff' }, { n: 'verde', c: '#22c55e' }, { n: 'amarillo', c: '#ffd23f' }, { n: 'rojo', c: '#ff4d4d' }];
   function elige(a) { return a[Math.floor(Math.random() * a.length)]; }
   function sortearObjetivo(forz) {
+    if (modo === 'ale') return sortearAleatorio();
     if (forz && forz.zona) return { zona: forz.zona };
     // Una sola indicación cada vez: se sortea la categoría y luego el valor
     var cat = [];
@@ -624,17 +715,19 @@
     if (o.forma) p.push(o.forma);
     if (o.color) p.push(o.color.n);
     if (o.zona) p.push(o.zona);
+    if (o.texto) p.push(o.texto);
     return p.join(' · ');
   }
   function vozObjetivo(o) {
     var p = [];
-    if (o.num) p.push(PAL[o.num - 1]);
+    if (o.num) p.push(PAL[o.num - 1] || o.num);
     if (o.forma) p.push(o.forma);
     if (o.color) p.push(o.color.n);
     if (o.zona) p.push(o.zona);
+    if (o.texto) p.push(o.texto);
     return p.join(', ');
   }
-  function mostrarObjetivo(o) {
+  function mostrarObjetivo(o, devolver) {
     var c = o.color ? o.color.c : '#8fa2c4', f = o.forma || 'cuadrado', sh, svg = '';
     if (o.forma || o.num || o.color) {
       sh = f === 'círculo' ? '<circle cx="50" cy="50" r="44" fill="' + c + '"/>'
@@ -645,9 +738,90 @@
         '" font-weight="800" fill="#0a111f" font-family="Arial,sans-serif">' + o.num + '</text>' : '';
       svg = '<svg viewBox="0 0 100 100" aria-hidden="true">' + sh + num + '</svg>';
     }
-    $('objetivo').innerHTML = svg + (o.zona ? '<div class="zona">' + o.zona.toUpperCase() + '</div>' : '');
+    var h = svg + (o.zona ? '<div class="zona">' + o.zona.toUpperCase() + '</div>' : '') +
+      (o.texto ? '<div class="zona">' + esc(o.texto).toUpperCase() + '</div>' : '');
+    if (devolver) return h;
+    $('objetivo').innerHTML = h;
     $('objetivo').hidden = false;
   }
+  // ---------- Aleatorio personalizado: tú marcas los nombres/características del sorteo ----------
+  var GRUPOS = [
+    { id: 'num', t: 'Números', items: ['1', '2', '3', '4'] },
+    { id: 'alfa', t: 'Alfabeto', items: ['Alfa', 'Bravo', 'Charlie', 'Delta'] },
+    { id: 'color', t: 'Colores', items: ['Azul', 'Verde', 'Amarillo', 'Rojo'] },
+    { id: 'forma', t: 'Formas', items: ['Círculo', 'Cuadrado', 'Triángulo', 'Rombo'] },
+    { id: 'zona', t: 'Zonas', items: ['Cabeza', 'Pecho'] }
+  ];
+  var ALE_KEY = 'tiroSecoAle', aleSel = {}, ultimoAle = '';
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function aleGuardar() {
+    try { localStorage.setItem(ALE_KEY, JSON.stringify({ sel: aleSel, otros: $('aleOtros').value })); } catch (e) {}
+  }
+  function aleConstruir() {
+    var cargado = false;
+    try {
+      var s = JSON.parse(localStorage.getItem(ALE_KEY) || 'null');
+      if (s && s.sel) { aleSel = s.sel; $('aleOtros').value = s.otros || ''; cargado = true; }
+    } catch (e) {}
+    var html = '';
+    GRUPOS.forEach(function (g) {
+      html += '<div class="grupo">' + g.t + '</div><div class="chips">' + g.items.map(function (v) {
+        var k = g.id + ':' + v; if (!cargado) aleSel[k] = true;
+        return '<button class="chip" data-k="' + k + '" aria-pressed="' + (!!aleSel[k]) + '">' + v + '</button>';
+      }).join('') + '</div>';
+    });
+    $('aleGrupos').innerHTML = html;
+  }
+  function aleTodos(v) {
+    GRUPOS.forEach(function (g) { g.items.forEach(function (it) { aleSel[g.id + ':' + it] = v; }); });
+    Array.prototype.forEach.call($('aleGrupos').querySelectorAll('.chip'), function (b) { b.setAttribute('aria-pressed', v); });
+    aleGuardar();
+  }
+  $('aleGrupos').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    var k = b.dataset.k; aleSel[k] = !aleSel[k];
+    b.setAttribute('aria-pressed', !!aleSel[k]); aleGuardar();
+  });
+  $('aleTodo').addEventListener('click', function () { aleTodos(true); });
+  $('aleNada').addEventListener('click', function () { aleTodos(false); });
+  $('aleOtros').addEventListener('input', aleGuardar);
+  // Lo que escribes a mano: si es un color, forma, número o zona conocidos se dibuja; si no, sale como texto
+  var COLORES_X = { azul: '#2f7bff', verde: '#22c55e', amarillo: '#ffd23f', rojo: '#ff4d4d', naranja: '#fb923c',
+    blanco: '#f8fafc', negro: '#111827', morado: '#a855f7', gris: '#9ca3af' };
+  var FORMAS_X = { circulo: 'círculo', cuadrado: 'cuadrado', triangulo: 'triángulo', rombo: 'rombo' };
+  function sinTildes(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function interpretar(t) {
+    var k = sinTildes(t);
+    if (/^\d{1,2}$/.test(k)) return { num: parseInt(k, 10) };
+    if (COLORES_X[k]) return { color: { n: k, c: COLORES_X[k] } };
+    if (FORMAS_X[k]) return { forma: FORMAS_X[k] };
+    if (k === 'cabeza' || k === 'pecho') return { zona: k };
+    return { texto: t };
+  }
+  // Lista de todo lo marcado + los nombres escritos a mano
+  function poolAle() {
+    var p = [];
+    GRUPOS.forEach(function (g) {
+      g.items.forEach(function (v) {
+        if (!aleSel[g.id + ':' + v]) return;
+        if (g.id === 'num') p.push({ num: parseInt(v, 10) });
+        else if (g.id === 'color') p.push({ color: COLORES.filter(function (c) { return c.n === v.toLowerCase(); })[0] });
+        else if (g.id === 'forma') p.push({ forma: v.toLowerCase() });
+        else if (g.id === 'zona') p.push({ zona: v.toLowerCase() });
+        else p.push({ texto: v });
+      });
+    });
+    $('aleOtros').value.split(/[,;\-–—\n]+/).forEach(function (t) { t = t.trim(); if (t) p.push(interpretar(t)); });
+    return p;
+  }
+  // Uno al azar, evitando repetir el mismo dos veces seguidas
+  function sortearAleatorio() {
+    var p = poolAle(), o = elige(p), n = 0;
+    while (p.length > 1 && resumenObjetivo(o) === ultimoAle && n++ < 20) o = elige(p);
+    ultimoAle = resumenObjetivo(o);
+    return o;
+  }
+  aleConstruir();
   // Habla y avisa cuando termina (con salida de seguridad a los 5 s)
   function decirYEsperar(txt, mia, alFin) {
     var hecho = false;
@@ -656,12 +830,26 @@
       var ss = speechSynthesis;
       if (ss.paused) ss.resume();
       if (ss.speaking || ss.pending) ss.cancel();
-      var u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'es-ES'; u.volume = 1; u.rate = 1.15; if (vozES) u.voice = vozES;
+      var u = nuevaVoz(txt, 1);
       u.onend = fin; u.onerror = fin;
       ss.speak(u);
     } catch (e) {}
     timers.push(setTimeout(fin, 5000));
+  }
+  // Dos disparos: se sortean dos objetivos distintos del conjunto marcado/escrito
+  function mostrarDos(a, b) {
+    $('objetivo').innerHTML = '<div class="obj2"><span class="ord">1</span>' + mostrarObjetivo(a, true) +
+      '</div><div class="obj2"><span class="ord">2</span>' + mostrarObjetivo(b, true) + '</div>';
+    $('objetivo').hidden = false;
+  }
+  function anunciarDos(mia, cb) {
+    var p = poolAle(), a = elige(p), b = elige(p), n = 0;
+    while (p.length > 1 && resumenObjetivo(b) === resumenObjetivo(a) && n++ < 40) b = elige(p);
+    objTxt = resumenObjetivo(a) + ' → ' + resumenObjetivo(b);
+    mostrarDos(a, b);
+    estado.textContent = objTxt.toUpperCase();
+    document.body.className = 'ready';
+    decirYEsperar(vozObjetivo(a) + '. ' + vozObjetivo(b) + '.', mia, function () { if (mia === token) cb(); });
   }
   // Muestra y dice el objetivo; el pitido (cb) llega justo después
   function anunciarObjetivo(mia, cb, forz) {
@@ -853,6 +1041,8 @@
     estado.textContent = 'Interrupción resuelta: ' + fmt(interrTiempo) + ' s';
     mostrar();
   }
+  var TITULOS = { normal: 'Timer', unico: 'Único tiro', obj: 'Objetivo', ale: 'Aleatorio personalizado', dos: 'Dos disparos',
+    tq: 'Entrenamiento + TQ', int: 'Entrenamiento + Interrupción', cc: 'Entrenamiento + Cambio de cargador', total: 'Entrenamiento total' };
   function setModo(m) {
     if (fase !== 'idle') return;
     modo = m; document.body.dataset.modo = m;
@@ -863,9 +1053,21 @@
     $('mTot').setAttribute('aria-pressed', m === 'total');
     $('mUni').setAttribute('aria-pressed', m === 'unico');
     $('mObj').setAttribute('aria-pressed', m === 'obj');
+    $('mAle').setAttribute('aria-pressed', m === 'ale');
+    $('mDos').setAttribute('aria-pressed', m === 'dos');
     $('objetivo').hidden = true;
     estado.textContent = 'Pulsa Inicio'; crono.textContent = '0.00'; document.body.className = '';
+    $('resultado').hidden = true; $('totRes').hidden = true;
+    // Entra en la pantalla del entrenamiento: crono, botón de inicio, ajustes...
+    document.body.dataset.vista = 'entreno';
+    $('tituloModo').textContent = TITULOS[m] || '';
+    window.scrollTo(0, 0);
   }
+  $('volver').addEventListener('click', function () {
+    if (fase !== 'idle') return;
+    document.body.dataset.vista = 'menu'; document.body.className = '';
+    window.scrollTo(0, 0);
+  });
   $('mNormal').addEventListener('click', function () { setModo('normal'); });
   $('mTq').addEventListener('click', function () { setModo('tq'); });
   $('mInt').addEventListener('click', function () { setModo('int'); });
@@ -873,6 +1075,8 @@
   $('mTot').addEventListener('click', function () { setModo('total'); });
   $('mUni').addEventListener('click', function () { setModo('unico'); });
   $('mObj').addEventListener('click', function () { setModo('obj'); });
+  $('mAle').addEventListener('click', function () { setModo('ale'); });
+  $('mDos').addEventListener('click', function () { setModo('dos'); });
   $('tqDur').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     tqDur = parseInt(b.dataset.s, 10);
@@ -915,7 +1119,8 @@
       }
       timers.push(setTimeout(function () {
         if (mia !== token) return;
-        if (modo === 'obj') { anunciarObjetivo(mia, lanzar); return; }
+        if (modo === 'obj' || modo === 'ale') { anunciarObjetivo(mia, lanzar); return; }
+        if (modo === 'dos') { anunciarDos(mia, lanzar); return; }
         if (modo === 'total' && plan[0] && plan[0].k === 'obj') { anunciarObjetivo(mia, lanzar, plan[0]); return; }
         lanzar();
       }, espera));
@@ -931,6 +1136,9 @@
     if (fase === 'totCorriendo') { cerrarEtapa(performance.now()); return; }
     if (fase === 'tqCuenta' && tqInicio) { pararTQ(); return; }
     if (fase !== 'idle') { token++; limpiar(); try { speechSynthesis.cancel(); } catch (e) {} setFase('idle'); document.body.className = ''; estado.textContent = 'Cancelado'; crono.textContent = '0.00'; return; }
+    if ((modo === 'ale' || modo === 'dos') && poolAle().length < (modo === 'dos' ? 2 : 1)) {
+      estado.textContent = modo === 'dos' ? 'Marca al menos dos objetivos' : 'Marca al menos un objetivo'; return;
+    }
     desbloquearVoz();
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
     await iniciarMic();
